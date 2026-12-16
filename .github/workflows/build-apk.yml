@@ -1,0 +1,50 @@
+name: Build Yeşil İz Ankara APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kaynak kodu al
+        uses: actions/checkout@v4
+
+      - name: ZIP dosyasını çıkar
+        run: unzip -q yesil_iz_ankara_android_proje.zip
+
+      - name: Java kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Flutter kur
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Android projesini hazırla
+        working-directory: yesil_iz_ankara_starter
+        run: flutter create --platforms=android --org org.yesilizankara --project-name yesil_iz_ankara .
+
+      - name: Android izinlerini ayarla
+        working-directory: yesil_iz_ankara_starter
+        run: python3 scripts/patch_android.py
+
+      - name: APK derle
+        working-directory: yesil_iz_ankara_starter
+        run: |
+          flutter pub get
+          flutter build apk --release
+
+      - name: APK dosyasını yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: yesil-iz-ankara-apk
+          path: yesil_iz_ankara_starter/build/app/outputs/flutter-apk/app-release.apk
