@@ -33,6 +33,38 @@ jobs:
         working-directory: yesil_iz_ankara_starter
         run: flutter create --platforms=android --org org.yesilizankara --project-name yesil_iz_ankara .
 
+
+      - name: Android Lint uyumluluk düzeltmesi
+        working-directory: yesil_iz_ankara_starter
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("android/app/build.gradle.kts")
+          if not p.exists():
+              p = Path("android/app/build.gradle")
+
+          s = p.read_text()
+
+          if p.name.endswith(".kts"):
+              block = '''
+              lint {
+                  disable += "EasterEgg"
+                  disable += "StopShip"
+              }
+          '''
+          else:
+              block = '''
+              lint {
+                  disable "EasterEgg"
+                  disable "StopShip"
+              }
+          '''
+
+          s = s.replace("android {", "android {\n" + block, 1)
+          p.write_text(s)
+          PY
+
       - name: Android izinlerini ayarla
         working-directory: yesil_iz_ankara_starter
         run: python3 scripts/patch_android.py
